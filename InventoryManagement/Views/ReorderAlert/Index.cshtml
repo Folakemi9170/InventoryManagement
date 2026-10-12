@@ -1,0 +1,340 @@
+﻿@* Reorder Alerts - Grouped display, no em-dashes *@
+@{
+    ViewData["Title"] = "Reorder Alerts";
+    var active = ViewBag.Active as InventoryManagement.Helpers.PaginatedList<InventoryManagement.Application.ViewModels.ReorderAlertListViewModel>;
+    var resolved = ViewBag.Resolved as InventoryManagement.Helpers.PaginatedList<InventoryManagement.Application.ViewModels.ReorderAlertListViewModel>;
+    int activeTotal = ViewBag.ActiveTotal;
+    int resolvedTotal = ViewBag.ResolvedTotal;
+
+    // Group resolved alerts by product for clean display
+    var resolvedGrouped = new List<(string ProductId, string ProductName, int AlertCount,
+        InventoryManagement.Application.ViewModels.ReorderAlertListViewModel LatestAlert,
+        List<DateTime> AllDates)>();
+
+    if (resolved?.Items != null)
+    {
+        resolvedGrouped = resolved.Items
+            .GroupBy(a => a.ProductId)
+            .Select(g => (
+                ProductId: g.Key,
+                ProductName: g.First().ProductName,
+                AlertCount: g.Count(),
+                LatestAlert: g.OrderByDescending(a => a.AlertDate).First(),
+                AllDates: g.Select(a => a.AlertDate).OrderByDescending(d => d).ToList()
+            ))
+            .ToList();
+    }
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Reorder Alerts</div>
+        <div class="im-page-header__sub">
+            <span style="color:var(--danger);font-weight:600;">@activeTotal active</span>
+            &middot;
+            <span style="color:var(--green);">@resolvedTotal total events across @resolvedGrouped.Count products</span>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="im-alert im-alert--danger">
+        <i data-lucide="alert-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+        @TempData["Error"]
+    </div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="im-alert im-alert--success">
+        <i data-lucide="check-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+        @TempData["Success"]
+    </div>
+}
+
+<!-- Search Bar -->
+<div class="im-card" style="margin-bottom:16px;">
+    <div class="im-card__body" style="padding:12px 16px;">
+        <div style="position:relative;max-width:380px;">
+            <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);
+                         color:var(--text-muted);pointer-events:none;display:flex;align-items:center;">
+                <i data-lucide="search" style="width:15px;height:15px;"></i>
+            </span>
+            <input type="text" id="alertSearch"
+                   placeholder="Search product name..."
+                   class="im-input" style="padding-left:34px;"
+                   oninput="filterAlerts(this.value)" />
+        </div>
+    </div>
+</div>
+
+<!-- Active Alerts (collapsible) -->
+<div class="im-card" style="margin-bottom:16px;">
+    <div class="im-card__header" id="activeHeader"
+         style="background:var(--danger-pale);border-bottom-color:#FECACA;cursor:pointer;
+                user-select:none;"
+         onclick="toggleSection('activeBody','activeChevron')">
+        <span class="im-card__title" style="color:var(--danger);">
+            <i data-lucide="alert-triangle" style="width:14px;height:14px;
+               vertical-align:middle;margin-right:6px;"></i>
+            Active Alerts
+            <span class="im-badge im-badge--danger" style="margin-left:8px;">@activeTotal</span>
+        </span>
+        <i data-lucide="chevron-down" id="activeChevron"
+           style="width:16px;height:16px;color:var(--danger);
+                  transition:transform 200ms ease;"></i>
+    </div>
+
+    <div id="activeBody">
+        @if (active == null || !active.Items.Any())
+        {
+            <div class="im-empty">
+                <div class="im-empty__icon">
+                    <i data-lucide="check-circle" style="width:32px;height:32px;opacity:.3;"></i>
+                </div>
+                <div class="im-empty__text">No active alerts.</div>
+            </div>
+        }
+        else
+        {
+            <div class="im-card__body--flush">
+                <table class="im-table" id="activeAlertsTable">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Current Stock</th>
+                            <th class="text-end">Reorder Point</th>
+                            <th class="text-end">Recommended Order</th>
+                            <th>Date</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var alert in active.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div style="font-weight:600;">@alert.ProductName</div>
+                                    <div style="font-size:11px;color:var(--text-muted);">
+                                        @alert.ProductId
+                                    </div>
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(alert.CurrentStock?.ToString("N0") ?? "-")
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(alert.ReorderPoint?.ToString("N0") ?? "-")
+                                </td>
+                                <td class="text-end im-mono" style="font-weight:600;">
+                                    @(alert.RecommendedQty?.ToString("N0") ?? "-")
+                                </td>
+                                <td style="font-size:12px;color:var(--text-muted);">
+                                    @alert.AlertDate.ToString("dd MMM yyyy")
+                                </td>
+                                <td class="text-center">
+                                    <form asp-action="Resolve" method="post">
+                                        <input type="hidden" name="id" value="@alert.AlertId" />
+                                        <button type="submit" class="im-btn im-btn--primary im-btn--sm">
+                                            <i data-lucide="check" style="width:12px;height:12px;"></i>
+                                            Resolve
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div id="noSearchResults" style="display:none;">
+                    <div class="im-empty">
+                        <div class="im-empty__icon">
+                            <i data-lucide="search-x" style="width:28px;height:28px;opacity:.3;"></i>
+                        </div>
+                        <div class="im-empty__text">No products match your search.</div>
+                    </div>
+                </div>
+
+                @{
+                    var resolvedPageVal = Context.Request.Query["resolvedPage"].ToString();
+                    if (string.IsNullOrEmpty(resolvedPageVal)) resolvedPageVal = "1";
+                }
+                @if (active.TotalPages > 1)
+                {
+                    <div style="display:flex;align-items:center;justify-content:space-between;
+                                        padding:12px 16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">
+                            Showing <strong>@active.FirstItem-@active.LastItem</strong>
+                            of <strong>@active.TotalCount</strong>
+                        </span>
+                        <div style="display:flex;gap:4px;">
+                            @foreach (var p in active.PageNumbers())
+                            {
+                                @if (p == null)
+                                {
+                                    <span style="padding:0 4px;color:var(--text-muted);">...</span>
+                                }
+                                else if (p == active.PageIndex)
+                                {
+                                    <span class="im-btn im-btn--navy im-btn--sm im-mono"
+                                          style="min-width:32px;justify-content:center;cursor:default;">@p</span>
+                                }
+                                else
+                                {
+                                    <a href="?activePage=@p&resolvedPage=@resolvedPageVal"
+                                       class="im-btn im-btn--outline im-btn--sm im-mono"
+                                       style="min-width:32px;justify-content:center;">@p</a>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Resolved Alerts (collapsible, collapsed by default) -->
+<div class="im-card">
+    <div class="im-card__header" id="resolvedHeader"
+         style="background:var(--green-pale);border-bottom-color:#BBF7D0;cursor:pointer;
+                user-select:none;"
+         onclick="toggleSection('resolvedBody','resolvedChevron')">
+        <span class="im-card__title" style="color:var(--green);">
+            <i data-lucide="check-circle" style="width:14px;height:14px;
+               vertical-align:middle;margin-right:6px;"></i>
+            Resolved Alerts
+            <span class="im-badge im-badge--success" style="margin-left:8px;">@resolvedGrouped.Count products</span>
+        </span>
+        <i data-lucide="chevron-right" id="resolvedChevron"
+           style="width:16px;height:16px;color:var(--green);
+                  transition:transform 200ms ease;"></i>
+    </div>
+
+    <div id="resolvedBody" style="display:none;">
+        @if (!resolvedGrouped.Any())
+        {
+            <div class="im-empty">
+                <div class="im-empty__text">No resolved alerts yet.</div>
+            </div>
+        }
+        else
+        {
+            <div class="im-card__body--flush">
+                <table class="im-table" id="resolvedAlertsTable">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">Total Alerts</th>
+                            <th class="text-center">Latest Alert</th>
+                            <th class="text-end">Stock at Alert</th>
+                            <th class="text-end">Recommended Order</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var group in resolvedGrouped)
+                        {
+                            <tr class="resolved-row" data-product="@group.ProductId"
+                                onclick="toggleDetails('@group.ProductId')"
+                                style="cursor:pointer;">
+                                <td>
+                                    <div style="font-weight:600;display:flex;align-items:center;gap:6px;">
+                                        <i data-lucide="chevron-right" id="icon-@group.ProductId"
+                                           style="width:14px;height:14px;transition:transform .2s;"></i>
+                                        @group.ProductName
+                                    </div>
+                                    <div style="font-size:11px;color:var(--text-muted);">
+                                        @group.ProductId
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="im-badge im-badge--info">@group.AlertCount</span>
+                                </td>
+                                <td class="text-center" style="font-size:12px;color:var(--text-secondary);">
+                                    @group.LatestAlert.AlertDate.ToString("dd MMM yyyy")
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(group.LatestAlert.CurrentStock?.ToString("N0") ?? "-")
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(group.LatestAlert.RecommendedQty?.ToString("N0") ?? "-")
+                                </td>
+                                <td class="text-center">
+                                    <span class="im-badge im-badge--success">Resolved</span>
+                                </td>
+                            </tr>
+                            <tr id="details-@group.ProductId" style="display:none;background:#f8f9fa;">
+                                <td colspan="7" style="padding:12px 20px;">
+                                    <div style="font-size:12px;color:var(--text-secondary);">
+                                        <strong>Alert history:</strong>
+                                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                                            @foreach (var date in group.AllDates)
+                                            {
+                                                <span class="im-badge im-badge--sm im-badge--neutral"
+                                                      style="font-size:11px;">
+                                                    @date.ToString("dd MMM yyyy")
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <!-- Simple count footer -->
+                <div style="padding:12px 16px;border-top:1px solid var(--border);">
+                    <span style="font-size:12px;color:var(--text-muted);">
+                        @resolvedGrouped.Count products with @resolvedTotal total alert events
+                    </span>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+@section Scripts {
+    <script>
+        lucide.createIcons();
+
+        // Toggle a section open/closed, rotating the chevron icon
+        function toggleSection(bodyId, chevronId) {
+            const body    = document.getElementById(bodyId);
+            const chevron = document.getElementById(chevronId);
+            const isOpen  = body.style.display !== 'none';
+
+            body.style.display = isOpen ? 'none' : 'block';
+            chevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(90deg)';
+        }
+
+        // Toggle expandable row for alert history
+        function toggleDetails(productId) {
+            const row = document.getElementById('details-' + productId);
+            const icon = document.getElementById('icon-' + productId);
+            if (!row || !icon) return;
+
+            const isHidden = row.style.display === 'none';
+            row.style.display = isHidden ? 'table-row' : 'none';
+            icon.style.transform = isHidden ? 'rotate(90deg)' : 'rotate(0deg)';
+        }
+
+        // filters active alerts table rows
+        function filterAlerts(query) {
+            const q    = query.toLowerCase().trim();
+            const rows = document.querySelectorAll('#activeAlertsTable tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const name = row.querySelector('td div')?.textContent?.toLowerCase() ?? '';
+                const show = name.includes(q);
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const noResults = document.getElementById('noSearchResults');
+            if (noResults)
+                noResults.style.display = (visible === 0 && q.length > 0) ? 'block' : 'none';
+        }
+    </script>
+}

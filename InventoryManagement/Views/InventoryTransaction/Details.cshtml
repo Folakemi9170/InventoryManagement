@@ -1,0 +1,68 @@
+﻿@* @model InventoryManagement.Models.InventoryTransaction
+@{
+    ViewData["Title"] = "Stock Record Details";
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Stock Record Details</div>
+        <div class="im-page-header__sub">Week @Model.WeekNumber · @Model.TransactionDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <a asp-action="Index" class="im-btn im-btn--outline">
+        <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+        Back
+    </a>
+</div>
+
+<div class="im-card" style="max-width:600px;">
+    <div class="im-card__header">
+        <span class="im-card__title">@Model.Product?.ProductName</span>
+        <div class="im-gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.TransactionId" class="im-btn im-btn--outline im-btn--sm">Edit</a>
+        </div>
+    </div>
+    <div class="im-card__body--flush">
+        <table class="im-table">
+            <tbody>
+                <tr><td style="color:var(--text-muted);width:160px;">Product</td><td style="font-weight:600;">@Model.Product?.ProductName</td></tr>
+                <tr><td style="color:var(--text-muted);">Week Number</td><td class="im-mono">@Model.WeekNumber</td></tr>
+                <tr><td style="color:var(--text-muted);">Week Starting</td><td>@Model.TransactionDate.ToString("dd MMM yyyy")</td></tr>
+                <tr><td style="color:var(--text-muted);">Opening Stock</td><td class="im-mono">@Model.OpeningStock.ToString("N0")</td></tr>
+                <tr><td style="color:var(--text-muted);">Stock In</td><td class="im-mono">@Model.StockIn.ToString("N0")</td></tr>
+                <tr><td style="color:var(--text-muted);">Stock Out</td><td class="im-mono">@Model.StockOut.ToString("N0")</td></tr>
+                <tr>
+                    <td style="color:var(--text-muted);">Closing Stock</td>
+                    <td>
+                        @{
+                            var cls = Model.ClosingStock <= 0 ? "danger" : Model.ClosingStock < 50 ? "warning" : "success";
+                        }
+                        <span class="im-badge im-badge--@cls im-mono">@Model.ClosingStock.ToString("N0")</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text-muted);">Stockout?</td>
+                    <td>
+                        @if (Model.StockoutOccurred)
+                        {
+                            <span class="im-badge im-badge--danger">Yes</span>
+                        }
+                        else
+                        {
+                            <span class="im-badge im-badge--neutral">No</span>
+                        }
+                    </td>
+                </tr>
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <tr><td style="color:var(--text-muted);">Notes</td><td>@Model.Notes</td></tr>
+                }
+                <tr><td style="color:var(--text-muted);">Recorded At</td><td style="font-size:12px;">@Model.RecordedAt.ToString("dd MMM yyyy, HH:mm")</td></tr>
+                <tr><td style="color:var(--text-muted);">Last Modified</td><td style="font-size:12px;">@Model.LastModifiedAt.ToString("dd MMM yyyy, HH:mm")</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>lucide.createIcons();</script>
+} *@

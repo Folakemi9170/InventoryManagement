@@ -1,0 +1,57 @@
+﻿@model InventoryManagement.Models.Product
+@{
+    ViewData["Title"] = "Delete Product";
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Delete Product</div>
+        <div class="im-page-header__sub">This action cannot be undone</div>
+    </div>
+    <a asp-action="Index" class="im-btn im-btn--outline">
+        <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+        Back
+    </a>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="im-alert im-alert--danger" style="max-width:540px;">
+        <i data-lucide="alert-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+        @TempData["Error"]
+    </div>
+}
+
+<div class="im-card" style="max-width:540px;">
+    <div class="im-card__header">
+        <span class="im-card__title" style="color:var(--danger);">Confirm Deletion</span>
+    </div>
+    <div class="im-card__body">
+        <div class="im-alert im-alert--warning" style="margin-bottom:20px;">
+            <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i>
+            Are you sure you want to delete <strong>@Model.ProductName</strong>?
+            Products with existing stock records cannot be deleted.
+        </div>
+
+        <table class="im-table" style="margin-bottom:20px;">
+            <tbody>
+                <tr><td style="color:var(--text-muted);width:140px;">Product ID</td><td class="im-mono">@Model.ProductId</td></tr>
+                <tr><td style="color:var(--text-muted);">Category</td><td>@Model.Category</td></tr>
+                <tr><td style="color:var(--text-muted);">Supplier</td><td>@Model.Supplier</td></tr>
+                <tr><td style="color:var(--text-muted);">Unit Cost</td><td class="im-mono">₦@Model.UnitCost.ToString("N2")</td></tr>
+            </tbody>
+        </table>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="ProductId" />
+            <div class="im-gap-2">
+                <button type="submit" class="im-btn im-btn--danger">Yes, Delete</button>
+                <a asp-action="Index" class="im-btn im-btn--outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>lucide.createIcons();</script>
+}

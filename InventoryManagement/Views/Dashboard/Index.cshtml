@@ -1,0 +1,326 @@
+﻿@model InventoryManagement.Models.Dashboard
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Inventory Dashboard</div>
+        <div class="im-page-header__sub">Real-time stock status · DSS analysis · Reorder alerts</div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+
+    <a href="/Forecast/Index?filter=critical" class="im-kpi im-kpi--danger">
+        <span class="im-kpi__icon"><i data-lucide="alert-triangle" style="width:24px;height:24px;"></i></span>
+        <div class="im-kpi__label">Critical Stock</div>
+        <div class="im-kpi__value">@Model.CriticalStockCount</div>
+        <div class="im-kpi__footer">Below safety stock level</div>
+    </a>
+
+    <a href="/ReorderAlert/Index" class="im-kpi im-kpi--warning">
+        <span class="im-kpi__icon"><i data-lucide="bell-ring" style="width:24px;height:24px;"></i></span>
+        <div class="im-kpi__label">Reorder Needed</div>
+        <div class="im-kpi__value">@Model.ReorderCount</div>
+        <div class="im-kpi__footer">Active unresolved alerts</div>
+    </a>
+
+    <a href="/Forecast/Index?filter=normal" class="im-kpi im-kpi--success">
+        <span class="im-kpi__icon"><i data-lucide="check-circle" style="width:24px;height:24px;"></i></span>
+        <div class="im-kpi__label">Normal Stock</div>
+        <div class="im-kpi__value">@Model.NormalStockCount</div>
+        <div class="im-kpi__footer">Within healthy range</div>
+    </a>
+
+    <a href="/Forecast/Index?filter=overstock" class="im-kpi im-kpi--info">
+        <span class="im-kpi__icon"><i data-lucide="trending-up" style="width:24px;height:24px;"></i></span>
+        <div class="im-kpi__label">Overstock</div>
+        <div class="im-kpi__value">@Model.OverstockCount</div>
+        <div class="im-kpi__footer">Above reorder threshold</div>
+    </a>
+
+</div>
+
+<!-- Charts Row -->
+<div style="display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:24px;">
+
+    <div class="im-card">
+        <div class="im-card__header">
+            <span class="im-card__title">Weekly Sales Trend</span>
+            <span style="font-size:11.5px;color:var(--text-muted);">Last 12 weeks · Stock Out</span>
+        </div>
+        <div class="im-card__body">
+            <canvas id="salesChart" height="90"></canvas>
+        </div>
+    </div>
+
+    <div class="im-card">
+        <div class="im-card__header">
+            <span class="im-card__title">ABC Classification</span>
+            <span style="font-size:11.5px;color:var(--text-muted);">By revenue share</span>
+        </div>
+        <div class="im-card__body" style="display:flex;flex-direction:column;align-items:center;gap:16px;">
+            <canvas id="abcChart" width="200" height="200" style="cursor:pointer;" title="Click a segment to view products"></canvas>
+            <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+                <div>
+                    <div class="im-mono" style="font-size:18px;font-weight:500;color:var(--green);">@Model.ABC_A_Count</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Class A</div>
+                    <div style="font-size:10px;color:var(--text-muted);">@Model.ABC_A_RevenuePct%</div>
+                </div>
+                <div>
+                    <div class="im-mono" style="font-size:18px;font-weight:500;color:var(--info);">@Model.ABC_B_Count</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Class B</div>
+                    <div style="font-size:10px;color:var(--text-muted);">@Model.ABC_B_RevenuePct%</div>
+                </div>
+                <div>
+                    <div class="im-mono" style="font-size:18px;font-weight:500;color:var(--text-secondary);">@Model.ABC_C_Count</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Class C</div>
+                    <div style="font-size:10px;color:var(--text-muted);">@Model.ABC_C_RevenuePct%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Ask a Question -->
+<div class="im-card" style="margin-bottom:16px;">
+    <div class="im-card__header">
+        <span class="im-card__title">Ask a Question</span>
+    </div>
+    <div class="im-card__body--flush">
+
+        <div id="faqReorderNeeded">
+            <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:14px 16px;cursor:pointer;user-select:none;
+                        border-bottom:1px solid var(--border);"
+                 onclick="toggleFaq('faqReorderNeeded','reorder-needed')">
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-secondary);">
+                    Which products need reordering this week?
+                </span>
+                <i data-lucide="chevron-down" class="faq-chevron"
+                   style="width:16px;height:16px;color:var(--text-muted);
+                          transition:transform 200ms ease;flex-shrink:0;"></i>
+            </div>
+            <div class="faq-answer" style="display:none;padding:0 16px 16px 16px;
+                        border-bottom:1px solid var(--border);"></div>
+        </div>
+
+        <div id="faqRestockCost">
+            <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:14px 16px;cursor:pointer;user-select:none;
+                        border-bottom:1px solid var(--border);"
+                 onclick="toggleFaq('faqRestockCost','restock-cost')">
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-secondary);">
+                    What would it cost to restock everything below ROP?
+                </span>
+                <i data-lucide="chevron-down" class="faq-chevron"
+                   style="width:16px;height:16px;color:var(--text-muted);
+                          transition:transform 200ms ease;flex-shrink:0;"></i>
+            </div>
+            <div class="faq-answer" style="display:none;padding:0 16px 16px 16px;
+                        border-bottom:1px solid var(--border);"></div>
+        </div>
+
+        <div id="faqClassA">
+            <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:14px 16px;cursor:pointer;user-select:none;
+                        border-bottom:1px solid var(--border);"
+                 onclick="toggleFaq('faqClassA','class-a-understocked')">
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-secondary);">
+                    Which Class A products are understocked?
+                </span>
+                <i data-lucide="chevron-down" class="faq-chevron"
+                   style="width:16px;height:16px;color:var(--text-muted);
+                          transition:transform 200ms ease;flex-shrink:0;"></i>
+            </div>
+            <div class="faq-answer" style="display:none;padding:0 16px 16px 16px;
+                        border-bottom:1px solid var(--border);"></div>
+        </div>
+
+        <div id="faqStockouts">
+            <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:14px 16px;cursor:pointer;user-select:none;
+                        border-bottom:1px solid var(--border);"
+                 onclick="toggleFaq('faqStockouts','recent-stockouts')">
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-secondary);">
+                    Which products had recent stockouts?
+                </span>
+                <i data-lucide="chevron-down" class="faq-chevron"
+                   style="width:16px;height:16px;color:var(--text-muted);
+                          transition:transform 200ms ease;flex-shrink:0;"></i>
+            </div>
+            <div class="faq-answer" style="display:none;padding:0 16px 16px 16px;
+                        border-bottom:1px solid var(--border);"></div>
+        </div>
+
+        <div id="faqTop5">
+            <div style="display:flex;align-items:center;justify-content:space-between;
+                        padding:14px 16px;cursor:pointer;user-select:none;"
+                 onclick="toggleFaq('faqTop5','top5-revenue')">
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-secondary);">
+                    What are my top 5 revenue-generating products?
+                </span>
+                <i data-lucide="chevron-down" class="faq-chevron"
+                   style="width:16px;height:16px;color:var(--text-muted);
+                          transition:transform 200ms ease;flex-shrink:0;"></i>
+            </div>
+            <div class="faq-answer" style="display:none;padding:0 16px 16px 16px;"></div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Expiry Alerts -->
+<div class="im-card">
+    <div class="im-card__header">
+        <span class="im-card__title">Expiry Alerts</span>
+        <span style="font-size:11.5px;color:var(--text-muted);">Perishable products expiring within 7 days</span>
+    </div>
+    <div class="im-card__body--flush">
+        @if (Model.ExpiryAlerts?.Any() == true)
+        {
+            <table class="im-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th class="text-center">Days Until Expiry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var alert in Model.ExpiryAlerts)
+                    {
+                        <tr>
+                            <td style="font-weight:500;">@alert.ProductName</td>
+                            <td class="text-center">
+                                <span class="im-badge @(alert.DaysUntilExpiry <= 3 ? "im-badge--danger" : "im-badge--warning")">
+                                    @alert.DaysUntilExpiry days
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="im-empty">
+                <div class="im-empty__icon"><i data-lucide="shield-check" style="width:36px;height:36px;opacity:.3;"></i></div>
+                <div class="im-empty__text">No expiry alerts.</div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        lucide.createIcons();
+
+        // Weekly Sales Chart
+        const salesCtx = document.getElementById('salesChart').getContext('2d');
+        new Chart(salesCtx, {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(Json.Serialize(Model.WeekLabels)),
+                datasets: [{
+                    label: 'Weekly Stock Out',
+                    data: @Html.Raw(Json.Serialize(Model.WeeklySales)),
+                    borderColor: '#1A6B3C',
+                    backgroundColor: 'rgba(26,107,60,.08)',
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#1A6B3C',
+                    tension: 0.35,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: { color: 'rgba(0,0,0,.05)' },
+                        ticks: { font: { family: 'DM Mono', size: 11 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { family: 'DM Mono', size: 11 } }
+                    }
+                }
+            }
+        });
+
+        // ABC Doughnut
+        const abcCtx = document.getElementById('abcChart').getContext('2d');
+        const abcChart = new Chart(abcCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Class A', 'Class B', 'Class C'],
+                datasets: [{
+                    data: [@Model.ABC_A_RevenuePct, @Model.ABC_B_RevenuePct, @Model.ABC_C_RevenuePct],
+                    backgroundColor: ['#1A6B3C', '#0284C7', '#94A3B8'],
+                    borderWidth: 0,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: false,
+                cutout: '68%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                const counts = ['@Model.ABC_A_Count products', '@Model.ABC_B_Count products', '@Model.ABC_C_Count products'];
+                                return ` ${ctx.parsed}% revenue · ${counts[ctx.dataIndex]}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Click ABC segment → filtered Forecast page
+        document.getElementById('abcChart').addEventListener('click', function(e) {
+            const pts = abcChart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+            if (pts.length) {
+                const classes = ['A', 'B', 'C'];
+                window.location.href = `/Forecast/Index?abcClass=${classes[pts[0].index]}`;
+            }
+        });
+
+        // FAQ-style accordion for the Ask a Question panel
+        const faqLoaded = {};
+
+        async function toggleFaq(containerId, key) {
+            const container = document.getElementById(containerId);
+            const answer = container.querySelector('.faq-answer');
+            const chevron = container.querySelector('.faq-chevron');
+            const isOpen = answer.style.display !== 'none';
+
+            if (isOpen) {
+                answer.style.display = 'none';
+                chevron.style.transform = 'rotate(0deg)';
+                return;
+            }
+
+            answer.style.display = 'block';
+            chevron.style.transform = 'rotate(180deg)';
+
+            if (!faqLoaded[key]) {
+                answer.innerHTML = '<div style="padding-top:12px;font-size:12.5px;color:var(--text-muted);">Loading...</div>';
+                try {
+                    const response = await fetch(`/Dashboard/Insight?key=${encodeURIComponent(key)}`);
+                    const html = await response.text();
+                    answer.innerHTML = html;
+                    faqLoaded[key] = true;
+                } catch (err) {
+                    answer.innerHTML = '<div style="padding-top:12px;color:var(--danger);font-size:12.5px;">Could not load an answer. Try again.</div>';
+                }
+            }
+        }
+    </script>
+}

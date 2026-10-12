@@ -1,0 +1,119 @@
+﻿@model InventoryManagement.Helpers.PaginatedList<InventoryManagement.Models.InventoryTransaction>
+@{
+    ViewData["Title"] = "Stock Records";
+    var period = ViewBag.Period as string ?? "all";
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Stock Records</div>
+        <div class="im-page-header__sub">@Model.TotalCount records</div>
+    </div>
+    <a asp-action="Create" class="im-btn im-btn--primary">
+        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+        Add Weekly Record
+    </a>
+</div>
+
+<!-- Period Filter -->
+<div class="im-filter-bar" style="margin-bottom:20px;">
+    <span style="font-size:12px;color:var(--text-muted);font-weight:600;
+                 text-transform:uppercase;letter-spacing:.05em;">Period:</span>
+    @foreach (var (label, value) in new[] {
+        ("All Time","all"), ("This Week","weekly"),
+        ("This Month","monthly"), ("This Year","yearly") })
+    {
+        <a href="?period=@value&page=1"
+           class="im-btn im-btn--sm @(period == value ? "im-btn--navy" : "im-btn--outline")">
+            @label
+        </a>
+    }
+</div>
+
+<div class="im-card">
+    <div class="im-card__body--flush">
+        @if (!Model.Items.Any())
+        {
+            <div class="im-empty">
+                <div class="im-empty__icon">
+                    <i data-lucide="clipboard-list" style="width:36px;height:36px;opacity:.3;"></i>
+                </div>
+                <div class="im-empty__text">
+                    No records found for this period.
+                    <a asp-action="Create" style="color:var(--green);">Add a record</a>.
+                </div>
+            </div>
+        }
+        else
+        {
+            <table class="im-table">
+                <thead>
+                    <tr>
+                        <th>Week</th>
+                        <th>Date</th>
+                        <th>Product</th>
+                        <th class="text-end">Opening</th>
+                        <th class="text-end">Stock In</th>
+                        <th class="text-end">Stock Out</th>
+                        <th class="text-end">Closing</th>
+                        <th class="text-center">Stockout?</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="im-mono" style="color:var(--text-muted);">Wk @item.WeekNumber</td>
+                            <td style="color:var(--text-secondary);font-size:13px;">
+                                @item.TransactionDate.ToString("dd MMM yyyy")
+                            </td>
+                            <td>
+                                <div style="font-weight:600;">@item.Product?.ProductName</div>
+                                <div style="font-size:11px;color:var(--text-muted);">@item.ProductId</div>
+                            </td>
+                            <td class="text-end im-mono">@item.OpeningStock.ToString("N0")</td>
+                            <td class="text-end im-mono">@item.StockIn.ToString("N0")</td>
+                            <td class="text-end im-mono">@item.StockOut.ToString("N0")</td>
+                            <td class="text-end">
+                                @{
+                                    var cls = item.ClosingStock <= 0 ? "danger"
+                                    : item.ClosingStock < 50 ? "warning" : "success";
+                                }
+                                <span class="im-badge im-badge--@cls">
+                                    @item.ClosingStock.ToString("N0")
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                @if (item.StockoutOccurred)
+                                {
+                                    <span class="im-badge im-badge--danger">Yes</span>
+                                }
+                                else
+                                {
+
+                                    <span class="im-badge im-badge--neutral">No</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="im-gap-2" style="justify-content:center;">
+                                    @* <a asp-action="Details" asp-route-id="@item.TransactionId"
+                                       class="im-btn im-btn--outline im-btn--sm">Details</a> *@
+                                    <a asp-action="Edit" asp-route-id="@item.TransactionId"
+                                       class="im-btn im-btn--outline im-btn--sm">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@item.TransactionId"
+                                       class="im-btn im-btn--danger im-btn--sm">Delete</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" model="@((dynamic)Model)" />
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>lucide.createIcons();</script>
+}

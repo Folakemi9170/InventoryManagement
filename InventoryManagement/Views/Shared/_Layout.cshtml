@@ -1,0 +1,123 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — StockSage</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+    <div class="im-shell">
+
+        <!-- Sidebar -->
+        <aside class="im-sidebar">
+
+            <a class="im-sidebar__brand" asp-controller="Dashboard" asp-action="Index">
+                <div class="im-sidebar__brand-icon">
+                    <i data-lucide="package" style="width:18px;height:18px;color:#fff;"></i>
+                </div>
+                <div class="im-sidebar__brand-text">
+                    <span class="im-sidebar__brand-name">StockSage</span>
+                    <span class="im-sidebar__brand-sub">Inventory DSS</span>
+                </div>
+            </a>
+
+            <nav class="im-nav">c
+
+                <div class="im-nav__section-label">Overview</div>
+
+                <a class="im-nav__item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")"
+                   asp-controller="Dashboard" asp-action="Index">
+                    <span class="im-nav__item-icon">
+                        <i data-lucide="layout-dashboard" style="width:15px;height:15px;"></i>
+                    </span>
+                    Dashboard
+                </a>
+
+                <div class="im-nav__section-label">Inventory</div>
+
+                <a class="im-nav__item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Product" ? "active" : "")"
+                   asp-controller="Product" asp-action="Index">
+                    <span class="im-nav__item-icon">
+                        <i data-lucide="tag" style="width:15px;height:15px;"></i>
+                    </span>
+                    Products
+                </a>
+
+                <a class="im-nav__item @(ViewContext.RouteData.Values["controller"]?.ToString() == "InventoryTransaction" ? "active" : "")"
+                   asp-controller="InventoryTransaction" asp-action="Index">
+                    <span class="im-nav__item-icon">
+                        <i data-lucide="clipboard-list" style="width:15px;height:15px;"></i>
+                    </span>
+                    Stock Records
+                </a>
+
+                <div class="im-nav__section-label">Analysis</div>
+
+                <a class="im-nav__item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Forecast" ? "active" : "")"
+                   asp-controller="Forecast" asp-action="Index">
+                    <span class="im-nav__item-icon">
+                        <i data-lucide="bar-chart-2" style="width:15px;height:15px;"></i>
+                    </span>
+                    DSS Forecasts
+                </a>
+
+                <a class="im-nav__item @(ViewContext.RouteData.Values["controller"]?.ToString() == "ReorderAlert" ? "active" : "")"
+                   asp-controller="ReorderAlert" asp-action="Index">
+                    <span class="im-nav__item-icon">
+                        <i data-lucide="bell-ring" style="width:15px;height:15px;"></i>
+                    </span>
+                    Reorder Alerts
+                </a>
+
+            </nav>
+
+            <div class="im-sidebar__footer">
+                &copy; <span id="footerYear"></span> StockSage
+            </div>
+
+        </aside>
+
+        <!-- Main  -->
+        <div class="im-main">
+
+            <header class="im-topbar">
+                <div class="im-topbar__left">
+                    <span class="im-topbar__title">@(ViewData["Title"] ?? "Dashboard")</span>
+                    <span class="im-topbar__subtitle">Nigerian Supermarket · Inventory Management System</span>
+                </div>
+                <div class="im-topbar__right">
+                    <span id="liveDate" style="font-size:12px;color:var(--text-muted);font-family:'DM Mono',monospace;"></span>
+                </div>
+            </header>
+
+            <main class="im-content">
+                @RenderBody()
+            </main>
+
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialise Lucide icons
+        lucide.createIcons();
+
+        // Live auto-updating date
+        function updateDate() {
+            const now = new Date();
+            const opts = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' };
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('en-GB', opts);
+            document.getElementById('footerYear').textContent = now.getFullYear();
+        }
+        updateDate();
+        setInterval(updateDate, 60000); // refresh every minute
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

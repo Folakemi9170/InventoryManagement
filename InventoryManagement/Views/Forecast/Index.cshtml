@@ -1,0 +1,467 @@
+﻿@* Index with ML.NET SSA columns *@
+@model InventoryManagement.Helpers.PaginatedList<InventoryManagement.ViewModels.ForecastViewModel>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "DSS Forecasts";
+    var abcClass = ViewBag.AbcClass as string ?? "";
+    var filter = ViewBag.Filter as string ?? "";
+
+    string filterLabel = filter switch
+    {
+        "critical" => "Critical Stock",
+        "normal" => "Normal Stock",
+        "overstock" => "Overstock",
+        _ => !string.IsNullOrEmpty(abcClass) ? $"Class {abcClass} Products" : "All Products"
+    };
+
+    bool hasFilter = !string.IsNullOrEmpty(abcClass) || !string.IsNullOrEmpty(filter);
+
+    List<InventoryManagement.ViewModels.TrainingResultItem> DeserializeItems(object json)
+    {
+        if (json is not string str || string.IsNullOrWhiteSpace(str))
+            return null;
+        return JsonSerializer.Deserialize<List<InventoryManagement.ViewModels.TrainingResultItem>>(str);
+    }
+
+    var trainedItems = DeserializeItems(TempData["TrainedItemsJson"]);
+    var skippedItems = DeserializeItems(TempData["SkippedItemsJson"]);
+    var failedItems = DeserializeItems(TempData["FailedItemsJson"]);
+    bool hasTrainingResults = trainedItems != null || skippedItems != null || failedItems != null;
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">DSS Forecast Results</div>
+        <div class="im-page-header__sub">
+            @filterLabel · @Model.TotalCount product(s)
+            @if (hasFilter)
+            {
+                <a asp-action="Index" style="color:var(--green);margin-left:8px;font-size:12px;">
+                    Clear filter
+                </a>
+            }
+        </div>
+    </div>
+    <div class="im-gap-2">
+        <form asp-action="RunAnalysis" method="post">
+            <button type="submit" class="im-btn im-btn--outline">
+                <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i>
+                Run Analysis
+            </button>
+        </form>
+        <form asp-action="TrainModel" method="post">
+            <button type="submit" class="im-btn im-btn--primary">
+                <i data-lucide="cpu" style="width:14px;height:14px;"></i>
+                Train Model
+            </button>
+        </form>
+    </div>
+</div>
+
+@if (hasTrainingResults)
+{
+    <div class="im-card" style="margin-bottom:16px;">
+        <div class="im-card__body" style="display:flex;align-items:center;gap:28px;padding:14px 20px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <i data-lucide="check-circle" style="width:18px;height:18px;color:var(--green);"></i>
+                <span style="font-weight:600;">Training complete</span>
+            </div>
+            <button type="button" onclick="openTrainingModal('trainedModal')"
+                    style="background:none;border:none;cursor:pointer;padding:0;font:inherit;color:var(--green);font-weight:600;text-decoration:underline;">
+                @(trainedItems?.Count ?? 0) trained
+            </button>
+            <button type="button" onclick="openTrainingModal('skippedModal')"
+                    style="background:none;border:none;cursor:pointer;padding:0;font:inherit;color:var(--text-muted);font-weight:600;text-decoration:underline;">
+                @(skippedItems?.Count ?? 0) skipped
+            </button>
+            <button type="button" onclick="openTrainingModal('failedModal')"
+                    style="background:none;border:none;cursor:pointer;padding:0;font:inherit;color:var(--danger);font-weight:600;text-decoration:underline;">
+                @(failedItems?.Count ?? 0) failed
+            </button>
+            <span style="font-size:11.5px;color:var(--text-muted);margin-left:auto;">
+                Click a number to see product level details
+            </span>
+        </div>
+    </div>
+}
+else if (TempData["Success"] != null)
+{
+    <div class="im-alert im-alert--success" style="margin-bottom:16px;">
+        <i data-lucide="check-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="im-alert im-alert--danger" style="margin-bottom:16px;">
+        <i data-lucide="alert-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+        @Html.Raw(TempData["Error"])
+    </div>
+}
+
+<!-- Summary Cards -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+    <div class="im-card">
+        <div class="im-card__body" style="text-align:center;padding:16px;">
+            <div class="im-mono" style="font-size:28px;font-weight:500;color:var(--green);">
+                @ViewBag.ClassACount
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;
+                        letter-spacing:.05em;margin-top:4px;">
+                Class A
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);">Top 80% revenue</div>
+        </div>
+    </div>
+    <div class="im-card">
+        <div class="im-card__body" style="text-align:center;padding:16px;">
+            <div class="im-mono" style="font-size:28px;font-weight:500;color:var(--info);">
+                @ViewBag.ClassBCount
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;
+                        letter-spacing:.05em;margin-top:4px;">
+                Class B
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);">Next 15% revenue</div>
+        </div>
+    </div>
+    <div class="im-card">
+        <div class="im-card__body" style="text-align:center;padding:16px;">
+            <div class="im-mono" style="font-size:28px;font-weight:500;color:var(--text-secondary);">
+                @ViewBag.ClassCCount
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;
+                        letter-spacing:.05em;margin-top:4px;">
+                Class C
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);">Bottom 5% revenue</div>
+        </div>
+    </div>
+    <div class="im-card">
+        <div class="im-card__body" style="text-align:center;padding:16px;">
+            <div class="im-mono" style="font-size:28px;font-weight:500;color:var(--danger);">
+                @ViewBag.ActiveAlertsCount
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;
+                        letter-spacing:.05em;margin-top:4px;">
+                Active Alerts
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);">Below reorder point</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Table -->
+<div class="im-card">
+    <div class="im-card__header">
+        <span class="im-card__title">@filterLabel</span>
+        <span style="font-size:11.5px;color:var(--text-muted);">
+            Moving Average · Safety Stock · EOQ · ROP · ML.NET SSA
+        </span>
+    </div>
+    <div class="im-card__body--flush">
+        @if (!Model.Items.Any())
+        {
+            <div class="im-empty">
+                <div class="im-empty__icon">
+                    <i data-lucide="inbox" style="width:36px;height:36px;opacity:.3;"></i>
+                </div>
+                <div class="im-empty__text">
+                    No products match this filter. Run Analysis to generate forecast data.
+                </div>
+            </div>
+        }
+        else
+        {
+            <div style="overflow-x:auto;position:relative;">
+                <table class="im-table" style="min-width:1400px;border-collapse:separate;border-spacing:0;">
+                    <thead>
+                        <tr>
+                            <th style="position:sticky;left:0;z-index:2;background:var(--bg-card,#fff);
+                                           box-shadow:2px 0 4px -2px rgba(0,0,0,0.08);min-width:170px;">
+                                Product
+                            </th>
+                            <th style="min-width:90px;">Category</th>
+                            <th class="text-center" style="min-width:50px;">ABC</th>
+                            <th class="text-end">Avg Weekly Demand</th>
+                            <th class="text-end">Safety Stock</th>
+                            <th class="text-end">Reorder Point</th>
+                            <th class="text-end">EOQ</th>
+                            <th class="text-end">ML Forecast (SSA)</th>
+                            <th class="text-end">Current Stock</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td style="position:sticky;left:0;z-index:1;background:var(--bg-card,#fff);
+                                                   box-shadow:2px 0 4px -2px rgba(0,0,0,0.08);">
+                                    <div title="@item.ProductName"
+                                         style="font-weight:600;font-size:13.5px;white-space:nowrap;
+                                                        overflow:hidden;text-overflow:ellipsis;max-width:180px;">
+                                        @item.ProductName
+                                    </div>
+                                    <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;">
+                                        @item.ProductId <span style="opacity:.6;">·</span> @item.LeadTimeDays d lead
+                                    </div>
+                                </td>
+                                <td style="color:var(--text-secondary);font-size:12px;white-space:nowrap;
+                                                   overflow:hidden;text-overflow:ellipsis;max-width:100px;"
+                                    title="@item.Category">
+                                    @item.Category
+                                </td>
+                                <td class="text-center">
+                                    @if (!string.IsNullOrEmpty(item.ABCClass))
+                                    {
+                                        <span class="im-badge im-badge--abc-@item.ABCClass.ToLower()">
+                                            @item.ABCClass
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);">—</span>
+                                    }
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(item.AverageWeeklyDemand?.ToString("N1") ?? "—")
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(item.SafetyStock?.ToString("N1") ?? "—")
+                                </td>
+                                <td class="text-end im-mono">
+                                    @(item.ReorderPoint?.ToString("N1") ?? "—")
+                                </td>
+                                <td class="text-end im-mono" style="font-weight:600;">
+                                    @(item.RecommendedOrderQty?.ToString("N0") ?? "—")
+                                </td>
+                                <td class="text-end im-mono">
+                                    @if (item.SSAPredictedDemand.HasValue)
+                                    {
+                                        <span style="color:var(--info);font-weight:600;">
+                                            @item.SSAPredictedDemand.Value.ToString("N1")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);font-size:11px;">No model</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (item.CurrentStock.HasValue)
+                                    {
+                                        <span class="im-badge im-badge--@item.StockStatusBadge">
+                                            @item.CurrentStock.Value.ToString("N0")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--text-muted);">—</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (item.IsAlertActive)
+                                    {
+                                        <span class="im-badge im-badge--danger">Reorder</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="im-badge im-badge--success">OK</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <a asp-action="Details" asp-route-id="@item.ProductId"
+                                       class="im-btn im-btn--outline im-btn--sm">
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pagination" model="@((dynamic)Model)" />
+        }
+    </div>
+</div>
+
+@if (hasTrainingResults)
+{
+    <div id="trainedModal" class="im-modal-overlay" style="display:none;">
+        <div class="im-modal-box">
+            <div class="im-modal-header">
+                <span>Products Trained (@(trainedItems?.Count ?? 0))</span>
+                <button type="button" onclick="closeTrainingModal('trainedModal')" class="im-modal-close">&times;</button>
+            </div>
+            <div class="im-modal-body">
+                @if (trainedItems != null && trainedItems.Any())
+                {
+                    @foreach (var item in trainedItems)
+                    {
+                        <div class="im-modal-row">
+                            <div class="im-modal-row__title">@item.ProductName <span style="color:var(--text-muted);font-weight:400;">(@item.ProductId)</span></div>
+                            <div class="im-modal-row__desc">@item.Summary</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="im-modal-empty">No products were trained.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div id="skippedModal" class="im-modal-overlay" style="display:none;">
+        <div class="im-modal-box">
+            <div class="im-modal-header">
+                <span>Products Skipped (@(skippedItems?.Count ?? 0))</span>
+                <button type="button" onclick="closeTrainingModal('skippedModal')" class="im-modal-close">&times;</button>
+            </div>
+            <div class="im-modal-body">
+                @if (skippedItems != null && skippedItems.Any())
+                {
+                    @foreach (var item in skippedItems)
+                    {
+                        <div class="im-modal-row">
+                            <div class="im-modal-row__title">@item.ProductName <span style="color:var(--text-muted);font-weight:400;">(@item.ProductId)</span></div>
+                            <div class="im-modal-row__desc">@item.Summary</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="im-modal-empty">No products were skipped.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div id="failedModal" class="im-modal-overlay" style="display:none;">
+        <div class="im-modal-box">
+            <div class="im-modal-header">
+                <span>Products Failed (@(failedItems?.Count ?? 0))</span>
+                <button type="button" onclick="closeTrainingModal('failedModal')" class="im-modal-close">&times;</button>
+            </div>
+            <div class="im-modal-body">
+                @if (failedItems != null && failedItems.Any())
+                {
+                    @foreach (var item in failedItems)
+                    {
+                        <div class="im-modal-row">
+                            <div class="im-modal-row__title">@item.ProductName <span style="color:var(--text-muted);font-weight:400;">(@item.ProductId)</span></div>
+                            <div class="im-modal-row__desc">@item.Summary</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="im-modal-empty">No products failed.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .im-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+        }
+
+        .im-modal-box {
+            background: #fff;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 560px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .im-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #e5e7eb;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .im-modal-close {
+            background: none;
+            border: none;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 0 4px;
+        }
+
+        .im-modal-body {
+            padding: 12px 20px;
+            overflow-y: auto;
+        }
+
+        .im-modal-row {
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f1f1;
+        }
+
+            .im-modal-row:last-child {
+                border-bottom: none;
+            }
+
+        .im-modal-row__title {
+            font-weight: 600;
+            font-size: 13.5px;
+        }
+
+        .im-modal-row__desc {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .im-modal-empty {
+            padding: 20px 0;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        lucide.createIcons();
+
+        function openTrainingModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeTrainingModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        window.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.im-modal-overlay').forEach(function (el) {
+                    el.style.display = 'none';
+                });
+            }
+        });
+        window.addEventListener('click', function (e) {
+            if (e.target.classList && e.target.classList.contains('im-modal-overlay')) {
+                e.target.style.display = 'none';
+            }
+        });
+    </script>
+}

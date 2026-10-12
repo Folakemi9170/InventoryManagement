@@ -1,0 +1,86 @@
+﻿@model dynamic
+
+@{
+    int pageIndex = (int)Model.PageIndex;
+    int totalPages = (int)Model.TotalPages;
+    int totalCount = (int)Model.TotalCount;
+    int firstItem = (int)Model.FirstItem;
+    int lastItem = (int)Model.LastItem;
+    bool hasPrev = (bool)Model.HasPreviousPage;
+    bool hasNext = (bool)Model.HasNextPage;
+
+    string BuildUrl(int page)
+    {
+        var qs = Context.Request.Query
+            .Where(q => q.Key != "page")
+            .Select(q => $"{q.Key}={Uri.EscapeDataString(q.Value.ToString())}");
+        var existing = string.Join("&", qs);
+        return "?" + (existing.Length > 0 ? existing + "&" : "") + $"page={page}";
+    }
+}
+
+<div style="display:flex;align-items:center;justify-content:space-between;
+            padding:12px 16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:8px;">
+
+    <!-- Showing X–Y of Z -->
+    <span style="font-size:12px;color:var(--text-muted);">
+        Showing <strong>@firstItem–@lastItem</strong> of <strong>@totalCount</strong>
+    </span>
+
+    <!-- Page buttons -->
+    @if (totalPages > 1)
+    {
+        <div style="display:flex;gap:4px;align-items:center;">
+
+            <!-- Previous -->
+            @if (hasPrev)
+            {
+                <a href="@BuildUrl(pageIndex - 1)" class="im-btn im-btn--outline im-btn--sm">
+                    <i data-lucide="chevron-left" style="width:13px;height:13px;"></i>
+                </a>
+            }
+            else
+            {
+                <span class="im-btn im-btn--outline im-btn--sm" style="opacity:.35;cursor:default;">
+                    <i data-lucide="chevron-left" style="width:13px;height:13px;"></i>
+                </span>
+            }
+
+            <!-- Page numbers -->
+            @foreach (var p in (IEnumerable<int?>)Model.PageNumbers())
+            {
+                @if (p == null)
+                {
+                    <span style="padding:0 4px;color:var(--text-muted);font-size:13px;">…</span>
+                }
+                else if (p == pageIndex)
+                {
+                    <span class="im-btn im-btn--navy im-btn--sm im-mono"
+                          style="min-width:32px;justify-content:center;cursor:default;">@p</span>
+                }
+                else
+                {
+                    <a href="@BuildUrl((int)p)"
+                       class="im-btn im-btn--outline im-btn--sm im-mono"
+                       style="min-width:32px;justify-content:center;">@p</a>
+                }
+            }
+
+            <!-- Next -->
+            @if (hasNext)
+            {
+                <a href="@BuildUrl(pageIndex + 1)" class="im-btn im-btn--outline im-btn--sm">
+                    <i data-lucide="chevron-right" style="width:13px;height:13px;"></i>
+                </a>
+            }
+            else
+            {
+                <span class="im-btn im-btn--outline im-btn--sm" style="opacity:.35;cursor:default;">
+                    <i data-lucide="chevron-right" style="width:13px;height:13px;"></i>
+                </span>
+            }
+
+        </div>
+    }
+
+</div>

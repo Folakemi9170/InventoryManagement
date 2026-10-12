@@ -1,0 +1,34 @@
+﻿@model InventoryManagement.ViewModels.InsightResultViewModel
+
+<div style="font-weight:600;font-size:15px;margin-bottom:4px;">@Model.Title</div>
+<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">@Model.Summary</div>
+
+@if (Model.Rows.Any())
+{
+    <table class="im-table">
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td>
+                        <div style="font-weight:500;">@row.Label</div>
+                        @if (!string.IsNullOrEmpty(row.SubLabel))
+                        {
+                            <div style="font-size:11px;color:var(--text-muted);">@row.SubLabel</div>
+                        }
+                    </td>
+                    <td class="text-end im-mono" style="font-weight:600;">
+                        @if (!string.IsNullOrEmpty(row.Badge))
+                        {
+                            <span class="im-badge im-badge--@row.Badge">@row.Value</span>
+                        }
+                        else
+                        {
+                            @row.Value
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

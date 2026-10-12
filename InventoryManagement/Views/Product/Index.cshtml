@@ -1,0 +1,127 @@
+﻿@*  *@
+@model InventoryManagement.Helpers.PaginatedList<InventoryManagement.Models.Product>
+@{
+    ViewData["Title"] = "Products";
+    var search = ViewBag.Search as string ?? "";
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Products</div>
+        <div class="im-page-header__sub">
+            @Model.TotalCount product(s)
+            @if (!string.IsNullOrEmpty(search))
+            {
+                <span> matching "<strong>@search</strong>"</span>
+                <a href="/Product/Index" style="color:var(--green);margin-left:8px;font-size:12px;">Clear</a>
+            }
+        </div>
+    </div>
+    <a asp-action="Create" class="im-btn im-btn--primary">
+        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+        Add Product
+    </a>
+</div>
+
+<!-- Search Bar -->
+<div class="im-card" style="margin-bottom:16px;">
+    <div class="im-card__body" style="padding:12px 16px;">
+        <form method="get" asp-action="Index">
+            <div style="position:relative;max-width:380px;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);
+                             color:var(--text-muted);pointer-events:none;display:flex;align-items:center;">
+                    <i data-lucide="search" style="width:15px;height:15px;"></i>
+                </span>
+                <input type="text" name="search" value="@search"
+                       placeholder="Search by name, ID, category or supplier..."
+                       class="im-input" style="padding-left:34px;padding-right:80px;" />
+                <button type="submit" class="im-btn im-btn--primary im-btn--sm"
+                        style="position:absolute;right:4px;top:50%;transform:translateY(-50%);">
+                    Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="im-card">
+    <div class="im-card__body--flush">
+        @if (!Model.Items.Any())
+        {
+            <div class="im-empty">
+                <div class="im-empty__icon">
+                    <i data-lucide="package" style="width:36px;height:36px;opacity:.3;"></i>
+                </div>
+                <div class="im-empty__text">
+                    @if (!string.IsNullOrEmpty(search))
+                    {
+                        <span>No products match "@search".</span>
+                    }
+                    else
+                    {
+
+                        <span>No products yet. <a asp-action="Create" style="color:var(--green);">Add your first product</a>.</span>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <table class="im-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Unit</th>
+                        <th class="text-end">Unit Cost (₦)</th>
+                        <th class="text-end">Selling Price (₦)</th>
+                        <th>Supplier</th>
+                        <th class="text-center">Lead Time</th>
+                        <th class="text-center">Perishable</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-weight:600;">@item.ProductName</div>
+                                <div style="font-size:11px;color:var(--text-muted);">@item.ProductId</div>
+                            </td>
+                            <td style="color:var(--text-secondary);">@item.Category</td>
+                            <td style="color:var(--text-secondary);">@item.Unit</td>
+                            <td class="text-end im-mono">@item.UnitCost.ToString("N2")</td>
+                            <td class="text-end im-mono">@item.SellingPrice.ToString("N2")</td>
+                            <td style="font-size:13px;">@item.Supplier</td>
+                            <td class="text-center im-mono">@item.LeadTimeDays d</td>
+                            <td class="text-center">
+                                @if (item.IsPerishable)
+                                {
+                                    <span class="im-badge im-badge--warning">Yes</span>
+                                }
+                                else
+                                {
+
+                                    <span class="im-badge im-badge--neutral">No</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="im-gap-2" style="justify-content:center;">
+                                    <a asp-action="Details" asp-route-id="@item.ProductId" class="im-btn im-btn--outline im-btn--sm">Details</a>
+                                    <a asp-action="Edit" asp-route-id="@item.ProductId" class="im-btn im-btn--outline im-btn--sm">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@item.ProductId" class="im-btn im-btn--danger im-btn--sm">Delete</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" model="@((dynamic)Model)" />
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>lucide.createIcons();</script>
+}

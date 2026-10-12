@@ -1,0 +1,85 @@
+﻿@* *@
+@model InventoryManagement.ViewModels.TransactionCreateViewModel
+@{
+    ViewData["Title"] = "Add Weekly Stock Record";
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Add Weekly Stock Record</div>
+        <div class="im-page-header__sub">Week starting date must be a Monday</div>
+    </div>
+    <a asp-action="Index" class="im-btn im-btn--outline">
+        <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+        Back
+    </a>
+</div>
+
+<div class="im-card" style="max-width:580px;">
+    <div class="im-card__header">
+        <span class="im-card__title">Stock Entry</span>
+    </div>
+    <div class="im-card__body">
+        <div asp-validation-summary="ModelOnly" class="im-alert im-alert--danger"></div>
+
+        <form asp-action="Create" method="post">
+            <div class="im-form-group">
+                <label asp-for="ProductId" class="im-label">Product</label>
+                <select asp-for="ProductId" asp-items="Model.Products" class="im-select">
+                    <option value="">— Select Product —</option>
+                </select>
+                <span asp-validation-for="ProductId" class="im-validation-error"></span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px;">
+                <div class="im-form-group">
+                    <label asp-for="WeekNumber" class="im-label">Week Number</label>
+                    <input asp-for="WeekNumber" class="im-input" type="number" min="1" max="52" />
+                    <span asp-validation-for="WeekNumber" class="im-validation-error"></span>
+                </div>
+                <div class="im-form-group">
+                    <label asp-for="TransactionDate" class="im-label">Week Starting Date (Monday)</label>
+                    <input asp-for="TransactionDate" class="im-input" type="date" />
+                    <span asp-validation-for="TransactionDate" class="im-validation-error"></span>
+                </div>
+                <div class="im-form-group">
+                    <label asp-for="OpeningStock" class="im-label">Opening Stock</label>
+                    <input asp-for="OpeningStock" class="im-input" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="OpeningStock" class="im-validation-error"></span>
+                </div>
+                <div class="im-form-group">
+                    <label asp-for="StockIn" class="im-label">Stock In (Received)</label>
+                    <input asp-for="StockIn" class="im-input" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="StockIn" class="im-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="im-form-group">
+                <label asp-for="StockOut" class="im-label">Stock Out / Sold</label>
+                <input asp-for="StockOut" class="im-input" type="number" step="0.01" min="0" />
+                <span asp-validation-for="StockOut" class="im-validation-error"></span>
+            </div>
+
+            <div class="im-form-group" style="display:flex;align-items:center;gap:10px;">
+                <input asp-for="StockoutOccurred" type="checkbox" style="width:16px;height:16px;accent-color:var(--green);cursor:pointer;" />
+                <label asp-for="StockoutOccurred" class="im-label" style="margin:0;cursor:pointer;">Stockout occurred this week</label>
+            </div>
+
+            <div class="im-form-group">
+                <label asp-for="Notes" class="im-label">Notes <span style="color:var(--text-muted);font-weight:400;">optional</span></label>
+                <textarea asp-for="Notes" class="im-input" rows="2" style="resize:vertical;"></textarea>
+            </div>
+
+            <hr class="im-divider" />
+            <div class="im-gap-2">
+                <button type="submit" class="im-btn im-btn--primary">Save Record</button>
+                <a asp-action="Index" class="im-btn im-btn--outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>lucide.createIcons();</script>
+}

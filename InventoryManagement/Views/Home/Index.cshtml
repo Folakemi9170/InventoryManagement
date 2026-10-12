@@ -1,0 +1,86 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<div style="padding:40px 20px 20px;text-align:center;">
+    <div style="display:inline-flex;align-items:center;justify-content:center;
+                width:56px;height:56px;border-radius:12px;background:var(--green);
+                margin-bottom:20px;">
+        <i data-lucide="package" style="width:28px;height:28px;color:#fff;"></i>
+    </div>
+
+    <h1 style="font-size:32px;font-weight:700;margin-bottom:8px;">
+        Welcome, Admin
+    </h1>
+    <p style="font-size:14.5px;color:var(--text-muted);max-width:520px;margin:0 auto 8px;">
+        StockSage helps you monitor stock levels, forecast demand, and know exactly
+        when to reorder before you run out.
+    </p>
+    <p style="font-size:14.5px;color:var(--text-muted);max-width:520px;margin:0 auto;">
+        Everything you need to keep your shelves stocked, all in one place.
+    </p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+            max-width:960px;margin:32px auto 0;padding:0 20px;">
+
+    <div class="im-card">
+        <div class="im-card__body" style="padding:20px;text-align:center;">
+            <div style="display:inline-flex;align-items:center;justify-content:center;
+                        width:40px;height:40px;border-radius:8px;
+                        background:rgba(13,110,253,0.1);margin-bottom:12px;">
+                <i data-lucide="bar-chart-3" style="width:20px;height:20px;color:var(--info);"></i>
+            </div>
+            <div style="font-weight:600;font-size:14.5px;margin-bottom:4px;">
+                Track Inventory
+            </div>
+            <div style="font-size:12.5px;color:var(--text-muted);">
+                Monitor products, stock records, and movement across every category.
+            </div>
+        </div>
+    </div>
+
+    <div class="im-card">
+        <div class="im-card__body" style="padding:20px;text-align:center;">
+            <div style="display:inline-flex;align-items:center;justify-content:center;
+                        width:40px;height:40px;border-radius:8px;
+                        background:rgba(25,135,84,0.1);margin-bottom:12px;">
+                <i data-lucide="cpu" style="width:20px;height:20px;color:var(--green);"></i>
+            </div>
+            <div style="font-weight:600;font-size:14.5px;margin-bottom:4px;">
+                AI-Powered Forecasts
+            </div>
+            <div style="font-size:12.5px;color:var(--text-muted);">
+                See predicted demand for the weeks ahead, powered by ML.NET SSA.
+            </div>
+        </div>
+    </div>
+
+    <div class="im-card">
+        <div class="im-card__body" style="padding:20px;text-align:center;">
+            <div style="display:inline-flex;align-items:center;justify-content:center;
+                        width:40px;height:40px;border-radius:8px;
+                        background:rgba(220,53,69,0.1);margin-bottom:12px;">
+                <i data-lucide="bell-ring" style="width:20px;height:20px;color:var(--danger);"></i>
+            </div>
+            <div style="font-weight:600;font-size:14.5px;margin-bottom:4px;">
+                Reorder Alerts
+            </div>
+            <div style="font-size:12.5px;color:var(--text-muted);">
+                Get notified the moment stock drops below its reorder point.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div style="text-align:center;margin-top:36px;">
+    <a asp-controller="Forecast" asp-action="Index" class="im-btn im-btn--primary">
+        <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+        Go to DSS Forecasts
+    </a>
+</div>
+
+@section Scripts {
+    <script>lucide.createIcons();</script>
+}
