@@ -1,0 +1,157 @@
+﻿@model InventoryManagement.ViewModels.EvaluationViewModel
+@using InventoryManagement.ViewModels
+@{
+    ViewData["Title"] = "Model Evaluation";
+    var s = Model.Summary;
+
+    // One entry per method, so the table below is written once
+    var methods = new (string Name, MethodSummary Data, bool ShowBeats)[]
+    {
+        ("SSA (ML.NET)", s.Ssa, false),
+        ("Simple Moving Average (3)", s.Sma, true),
+        ("Exponential Smoothing (0.3)", s.Es, true),
+        ("Naive", s.Naive, true)
+    };
+}
+
+<div class="im-page-header">
+    <div>
+        <div class="im-page-header__title">Model Evaluation</div>
+        <div class="im-page-header__sub">
+            @s.ProductsEvaluated products · @s.TotalTestSteps held-out weekly forecasts · chronological 80:20 split, walk-forward, one week ahead
+        </div>
+    </div>
+    <div class="im-gap-2">
+        <a asp-action="ExportCsv" class="im-btn im-btn--primary">
+            <i data-lucide="download" style="width:14px;height:14px;"></i>
+            Export CSV
+        </a>
+    </div>
+</div>
+
+<div class="im-card" style="margin-bottom:16px;">
+    <div class="im-card__header"><div class="im-card__title">Forecast accuracy across all products (same test weeks for every method)</div></div>
+    <div class="im-card__body--flush">
+        <table class="im-table">
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th class="text-center">Mean MAPE (%)</th>
+                    <th class="text-center">Median MAPE (%)</th>
+                    <th class="text-center">Mean RMSE</th>
+                    <th class="text-center">Best on MAPE (products)</th>
+                    <th class="text-center">SSA has lower MAPE in</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in methods)
+                {
+                    <tr>
+                        <td>@m.Name</td>
+                        <td class="text-center">@m.Data.MeanMape.ToString("F2")</td>
+                        <td class="text-center">@m.Data.MedianMape.ToString("F2")</td>
+                        <td class="text-center">@m.Data.MeanRmse.ToString("F2")</td>
+                        <td class="text-center">@m.Data.BestCount</td>
+                        <td class="text-center">
+                            @if (m.ShowBeats)
+                            {
+                                @:@m.Data.SsaBeatsCount of @s.ProductsEvaluated
+                            }
+                            else
+                            {
+                                @:n/a
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="im-card" style="margin-bottom:16px;">
+    <div class="im-card__header"><div class="im-card__title">Safety stock backtest: classical vs forecast-uncertainty (dynamic)</div></div>
+    <div class="im-card__body--flush">
+        <table class="im-table">
+            <thead>
+                <tr>
+                    <th>Safety stock</th>
+                    <th class="text-center">Mean coverage (%)</th>
+                    <th class="text-center">Mean buffer (units)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Classical (historical variability only)</td>
+                    <td class="text-center">@s.MeanClassicalCoveragePct.ToString("F2")</td>
+                    <td class="text-center">@s.MeanClassicalBuffer.ToString("F2")</td>
+                </tr>
+                <tr>
+                    <td>Dynamic (blended with SSA interval)</td>
+                    <td class="text-center">@s.MeanDynamicCoveragePct.ToString("F2")</td>
+                    <td class="text-center">@s.MeanDynamicBuffer.ToString("F2")</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="im-card__body" style="font-size:12px;color:var(--text-muted);">
+        Dynamic buffer is smaller in @s.DynamicBufferSmaller of @s.ProductsEvaluated products.
+        Dynamic coverage is at least the classical coverage in @s.DynamicCoverageAtLeastClassical of @s.ProductsEvaluated products.
+        Coverage means next week's demand was at or below the 12-week moving average plus the safety buffer.
+        Blend weight fixed at 0.5, feedback loop not applied, lead time scaled as one week.
+    </div>
+</div>
+
+<div class="im-card">
+    <div class="im-card__header"><div class="im-card__title">Per-product results</div></div>
+    <div class="im-card__body--flush" style="overflow-x:auto;">
+        <table class="im-table" style="min-width:1300px;">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-center">Weeks</th>
+                    <th class="text-center">Test steps</th>
+                    <th class="text-center">SSA MAE</th>
+                    <th class="text-center">SSA RMSE</th>
+                    <th class="text-center">SSA MAPE</th>
+                    <th class="text-center">SMA MAPE</th>
+                    <th class="text-center">ES MAPE</th>
+                    <th class="text-center">Naive MAPE</th>
+                    <th class="text-center">Best</th>
+                    <th class="text-center">Classical cov. %</th>
+                    <th class="text-center">Dynamic cov. %</th>
+                    <th class="text-center">Buffer change %</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@r.ProductId · @r.ProductName</td>
+                        <td class="text-center">@r.Weeks</td>
+                        <td class="text-center">@r.TestSteps</td>
+                        <td class="text-center">@r.Ssa.MAE.ToString("F2")</td>
+                        <td class="text-center">@r.Ssa.RMSE.ToString("F2")</td>
+                        <td class="text-center">@r.Ssa.MAPE.ToString("F2")</td>
+                        <td class="text-center">@r.Sma.MAPE.ToString("F2")</td>
+                        <td class="text-center">@r.Es.MAPE.ToString("F2")</td>
+                        <td class="text-center">@r.Naive.MAPE.ToString("F2")</td>
+                        <td class="text-center">@r.BestMethod</td>
+                        <td class="text-center">@r.ClassicalCoveragePct.ToString("F1")</td>
+                        <td class="text-center">@r.DynamicCoveragePct.ToString("F1")</td>
+                        <td class="text-center">@r.BufferChangePct.ToString("F1")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.Skipped.Any())
+{
+    <div class="im-card" style="margin-top:16px;">
+        <div class="im-card__body" style="font-size:12px;">
+            <strong>Skipped:</strong> @string.Join("; ", Model.Skipped)
+        </div>
+    </div>
+}

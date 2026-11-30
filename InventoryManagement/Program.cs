@@ -24,6 +24,7 @@ builder.Services.AddScoped<ICalculatorService, CalculatorService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IReorderAlertService, ReorderAlertService>();
 builder.Services.AddScoped<IDashboardInsightsService, DashboardInsightsService>();
+builder.Services.AddScoped<IEvaluationService, EvaluationService>();
 
 var app = builder.Build();
 
